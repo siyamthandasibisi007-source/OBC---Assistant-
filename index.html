@@ -1,0 +1,685 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>OBC Better Butchery</title>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{--g1:#00FF88;--g2:#00CC6A;--orange:#FF6A00;--dark:#050D05;--card:#0D1F0D;--border:rgba(0,255,136,0.15);--text:#E0FFE8;--muted:#4A7A5A;--red:#FF4444;--yellow:#FFD700}
+html,body{height:100%;overflow:hidden}
+body{font-family:'Outfit',sans-serif;background:var(--dark);color:var(--text)}
+
+/* ── APP SHELL: full screen, no scroll on body ── */
+.app{
+  max-width:480px;
+  margin:0 auto;
+  height:100dvh;
+  height:100vh;
+  display:flex;
+  flex-direction:column;
+  overflow:hidden;
+  position:relative;
+}
+
+/* ── SIDEBAR ── */
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:999;display:none;touch-action:none}
+.overlay.show{display:block}
+.sidebar{position:fixed;top:0;left:-280px;width:280px;height:100%;background:#050D05;border-right:1px solid var(--border);z-index:1000;transition:left .25s ease;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.sidebar.open{left:0}
+.sb-head{padding:20px;border-bottom:1px solid var(--border);margin-bottom:8px}
+.sb-logo{font-size:1.3rem;font-weight:900;color:var(--g1)}
+.sb-sub{font-size:.73rem;color:var(--muted);margin-top:2px}
+.sb-item{padding:13px 20px;cursor:pointer;font-size:.87rem;font-weight:500;color:var(--text);border-left:3px solid transparent}
+.sb-item:active{background:rgba(0,255,136,.08);color:var(--g1)}
+
+/* ── HEADER: fixed height, no shrink ── */
+.header{flex-shrink:0;background:#050D05;padding:12px 16px;display:flex;align-items:center;gap:12px;border-bottom:1px solid var(--border);z-index:100}
+.menu-btn{background:none;border:none;color:var(--g1);font-size:1.3rem;cursor:pointer;flex-shrink:0;padding:4px;line-height:1}
+.avatar{width:44px;height:44px;border-radius:50%;border:2px solid var(--g1);flex-shrink:0;overflow:hidden;box-shadow:0 0 10px rgba(0,255,136,.25);background:#111}
+.avatar img{width:100%;height:100%;object-fit:cover;display:block}
+.h-info{flex:1;min-width:0}
+.h-name{font-size:.9rem;font-weight:700;color:white;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.h-status{font-size:.7rem;color:var(--g1);display:flex;align-items:center;gap:4px}
+.dot{width:6px;height:6px;background:var(--g1);border-radius:50%;flex-shrink:0;animation:blink 2s infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
+.admin-btn{background:rgba(0,255,136,.1);border:1px solid var(--border);color:var(--g1);padding:5px 9px;border-radius:8px;font-size:.68rem;font-weight:700;cursor:pointer;font-family:'Outfit',sans-serif;flex-shrink:0;white-space:nowrap}
+
+/* ── TICKER: fixed height ── */
+.ticker-wrap{flex-shrink:0;height:32px;overflow:hidden;background:rgba(255,106,0,.08);border-bottom:1px solid rgba(255,106,0,.15)}
+.ticker-track{display:flex;height:32px;align-items:center;animation:tick 24s linear infinite;will-change:transform}
+.ticker-item{font-size:.73rem;font-weight:600;color:var(--orange);white-space:nowrap;padding:0 24px}
+@keyframes tick{0%{transform:translate3d(0,0,0)}100%{transform:translate3d(-50%,0,0)}}
+
+/* ── CHAT: flex-grow fills remaining space, scrolls internally ── */
+.chat{
+  flex:1;
+  min-height:0;
+  overflow-y:auto;
+  overflow-x:hidden;
+  -webkit-overflow-scrolling:touch;
+  overscroll-behavior-y:contain;
+  padding:14px 14px 8px;
+  display:flex;
+  flex-direction:column;
+  gap:10px;
+}
+
+/* ── INPUT BAR: fixed height, no shrink ── */
+.input-bar{flex-shrink:0;background:#050D05;padding:10px 13px;border-top:1px solid var(--border);display:flex;gap:9px;align-items:center}
+.mi{flex:1;background:var(--card);border:1.5px solid var(--border);border-radius:24px;padding:11px 16px;font-size:16px;font-family:'Outfit',sans-serif;color:var(--text);outline:none;min-width:0}
+.mi::placeholder{color:var(--muted)}
+.sendbtn{width:44px;height:44px;min-width:44px;background:linear-gradient(135deg,var(--g1),var(--g2));border:none;border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.sendbtn svg{width:18px;height:18px;fill:#050D05;pointer-events:none}
+
+/* ── MESSAGES ── */
+.msg{display:flex;flex-direction:column;max-width:88%;flex-shrink:0}
+.msg.bot{align-self:flex-start}
+.msg.user{align-self:flex-end}
+.bubble{padding:11px 15px;border-radius:18px;font-size:.87rem;line-height:1.55;word-break:break-word}
+.bot .bubble{background:var(--card);border:1px solid var(--border);border-bottom-left-radius:4px}
+.user .bubble{background:rgba(0,255,136,.1);border:1px solid rgba(0,255,136,.2);border-bottom-right-radius:4px;color:#C8FFD8}
+.meta{font-size:.67rem;color:var(--muted);margin-top:3px;padding:0 4px}
+.user .meta{text-align:right}
+
+/* ── CARDS ── */
+.icard{background:rgba(0,255,136,.04);border:1px solid var(--border);border-radius:14px;padding:13px;margin-top:8px}
+.icard-title{font-size:.7rem;font-weight:700;color:var(--g1);text-transform:uppercase;letter-spacing:1px;margin-bottom:9px}
+.irow{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;padding:7px 0;border-bottom:1px solid rgba(255,255,255,.04);font-size:.83rem}
+.irow:last-child{border:none}
+.ilbl{color:var(--muted);flex-shrink:0}
+.ival{font-weight:600;text-align:right}
+.scard{background:rgba(255,106,0,.06);border:1px solid rgba(255,106,0,.18);border-radius:12px;padding:11px;display:flex;align-items:center;gap:10px;margin-top:7px}
+.sicon{font-size:1.5rem;flex-shrink:0}
+.sinfo{flex:1;min-width:0}
+.sname{font-size:.83rem;font-weight:700}
+.sprice{font-size:.73rem;color:var(--muted);margin-top:1px}
+.sbadge{background:var(--orange);color:white;font-size:.68rem;font-weight:800;padding:3px 8px;border-radius:100px;white-space:nowrap;flex-shrink:0}
+
+/* ── QUICK REPLIES ── */
+.qrs{display:flex;flex-wrap:wrap;gap:7px;margin-top:7px}
+.qr{background:transparent;border:1.5px solid rgba(0,255,136,.25);color:var(--g1);padding:7px 12px;border-radius:100px;font-size:.76rem;font-weight:600;cursor:pointer;font-family:'Outfit',sans-serif;white-space:nowrap}
+.qr:active{background:rgba(0,255,136,.1)}
+
+/* ── FORMS ── */
+.fcard{background:rgba(0,255,136,.04);border:1px solid var(--border);border-radius:14px;padding:13px;margin-top:8px;display:flex;flex-direction:column;gap:9px}
+.flbl{font-size:.7rem;font-weight:700;color:var(--g1);text-transform:uppercase;letter-spacing:1px;display:block;margin-bottom:4px}
+.finp{width:100%;background:rgba(0,0,0,.3);border:1px solid var(--border);border-radius:10px;padding:10px 13px;font-size:16px;font-family:'Outfit',sans-serif;color:var(--text);outline:none}
+.finp::placeholder{color:var(--muted)}
+.fbtn{background:linear-gradient(135deg,var(--g1),var(--g2));color:#050D05;padding:11px;border:none;border-radius:10px;font-size:.84rem;font-weight:800;cursor:pointer;font-family:'Outfit',sans-serif;width:100%}
+
+/* ── REWARDS ── */
+.rcard{background:linear-gradient(135deg,#0D1F0D,#1A3A1A);border:1px solid var(--g1);border-radius:16px;padding:16px;margin-top:8px}
+.rlbl{font-size:.67rem;font-weight:700;color:var(--g1);text-transform:uppercase;letter-spacing:2px;margin-bottom:3px}
+.rtitle{font-size:1rem;font-weight:900;color:white;margin-bottom:12px}
+.rpts{display:flex;align-items:baseline;gap:4px;margin-bottom:10px}
+.rnum{font-size:1.8rem;font-weight:900;color:var(--g1)}
+.runit{font-size:.73rem;color:var(--muted)}
+.rbar-wrap{background:rgba(0,0,0,.3);border-radius:100px;height:8px;margin-bottom:5px;overflow:hidden}
+.rbar{height:100%;background:linear-gradient(90deg,var(--g1),var(--g2));border-radius:100px;width:65%}
+.rsub{font-size:.68rem;color:var(--muted);margin-bottom:12px}
+.bcode{font-size:.38rem;letter-spacing:1px;color:var(--muted);font-family:monospace;padding-top:10px;border-top:1px solid var(--border);line-height:1.8}
+
+/* ── TICKET ── */
+.ticket{background:rgba(0,255,136,.04);border:2px dashed rgba(0,255,136,.25);border-radius:14px;padding:16px;margin-top:8px;text-align:center}
+.tnum{font-size:1.4rem;font-weight:900;color:var(--g1);letter-spacing:3px}
+.tsub{font-size:.7rem;color:var(--muted);margin-top:4px}
+
+/* ── STOCK ── */
+.si{display:flex;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.04);font-size:.83rem}
+.si:last-child{border:none}
+.stk{padding:3px 9px;border-radius:100px;font-size:.7rem;font-weight:700}
+.in{background:rgba(0,255,136,.12);color:var(--g1)}
+.low{background:rgba(255,215,0,.12);color:var(--yellow)}
+.out{background:rgba(255,68,68,.12);color:var(--red)}
+
+/* ── TYPING ── */
+.typing-bubble{align-self:flex-start;display:none;flex-shrink:0}
+.typing-bubble.show{display:block}
+.typing{display:inline-flex;align-items:center;gap:5px;padding:12px 16px;background:var(--card);border:1px solid var(--border);border-radius:18px;border-bottom-left-radius:4px}
+.typing span{width:6px;height:6px;background:var(--g1);border-radius:50%;animation:td 1.2s infinite}
+.typing span:nth-child(2){animation-delay:.2s}
+.typing span:nth-child(3){animation-delay:.4s}
+@keyframes td{0%,60%,100%{transform:translateY(0)}30%{transform:translateY(-6px)}}
+
+/* ── DIVIDER ── */
+.divlbl{text-align:center;font-size:.68rem;color:var(--muted);background:rgba(255,255,255,.03);padding:4px 12px;border-radius:100px;width:fit-content;align-self:center;flex-shrink:0}
+
+/* ── FOOTER (inside chat area) ── */
+.footer-txt{text-align:center;font-size:.67rem;color:var(--muted);padding:4px 0 2px;flex-shrink:0}
+.footer-txt span{color:var(--g1);font-weight:700}
+
+/* ── ADMIN ── */
+.admin{display:none;position:fixed;inset:0;background:var(--dark);z-index:2000;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:20px 16px}
+.admin.show{display:block}
+.adh{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px}
+.adt{font-size:1.2rem;font-weight:900;color:var(--g1)}
+.xbtn{background:none;border:none;color:var(--muted);font-size:1.4rem;cursor:pointer;padding:4px}
+.sgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px}
+.sc{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:14px}
+.sn{font-size:1.7rem;font-weight:900;color:var(--g1)}
+.sl{font-size:.7rem;color:var(--muted);margin-top:2px;font-weight:600;text-transform:uppercase}
+.chart{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:14px;margin-bottom:10px}
+.ct{font-size:.75rem;font-weight:700;color:var(--g1);text-transform:uppercase;letter-spacing:1px;margin-bottom:12px}
+.br{display:flex;align-items:center;gap:8px;font-size:.76rem;margin-bottom:7px}
+.bl{width:36px;color:var(--muted);flex-shrink:0;text-align:right}
+.bt{flex:1;background:rgba(0,0,0,.3);border-radius:100px;height:16px;overflow:hidden}
+.bf{height:100%;border-radius:100px;background:linear-gradient(90deg,var(--g1),var(--g2));display:flex;align-items:center;justify-content:flex-end;padding-right:5px;font-size:.68rem;font-weight:700;color:#050D05}
+.tqi{display:flex;align-items:center;justify-content:space-between;padding:8px 10px;background:rgba(0,255,136,.04);border:1px solid var(--border);border-radius:10px;font-size:.8rem;margin-bottom:6px}
+.tqc{color:var(--g1);font-weight:700}
+.acbtn{width:100%;margin-top:16px;background:linear-gradient(135deg,var(--g1),var(--g2));color:#050D05;border:none;padding:13px;border-radius:12px;font-size:.88rem;font-weight:800;cursor:pointer;font-family:'Outfit',sans-serif}
+
+.hl{color:var(--g1);font-weight:700}
+.hlo{color:var(--orange);font-weight:700}
+strong{color:#D0FFD8}
+</style>
+</head>
+<body>
+<div class="overlay" id="ov" onclick="cSB()"></div>
+<div class="sidebar" id="sb">
+  <div class="sb-head"><div class="sb-logo">OBC Assistant</div><div class="sb-sub">Better Butchery · New Sky</div></div>
+  <div class="sb-item" onclick="sq('Store Hours');cSB()">🕒 Store Hours</div>
+  <div class="sb-item" onclick="sq('Current Specials');cSB()">🛒 Current Specials</div>
+  <div class="sb-item" onclick="sq('Jobs Available');cSB()">💼 Jobs Available</div>
+  <div class="sb-item" onclick="sq('Expired Product');cSB()">⚠️ Expired Product</div>
+  <div class="sb-item" onclick="sq('Location Contact');cSB()">📍 Location and Contact</div>
+  <div class="sb-item" onclick="sq('Rewards Card');cSB()">💳 Rewards Card</div>
+  <div class="sb-item" onclick="sq('Product Availability');cSB()">📦 Product Availability</div>
+  <div class="sb-item" onclick="sq('Price Checker');cSB()">🧾 Price Checker</div>
+  <div class="sb-item" onclick="sq('FAQ');cSB()">❓ FAQ</div>
+  <div class="sb-item" onclick="sq('Talk Staff');cSB()">👨‍💼 Talk to Staff</div>
+  <div class="sb-item" onclick="showAdmin();cSB()">⚙️ Admin Dashboard</div>
+</div>
+
+<div class="app">
+  <!-- HEADER -->
+  <div class="header">
+    <button class="menu-btn" onclick="oSB()">☰</button>
+    <div class="avatar"><img src="data:image/jpeg;base64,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" alt="OBC"/></div>
+    <div class="h-info">
+      <div class="h-name">OBC Better Butchery</div>
+      <div class="h-status"><div class="dot"></div>Smart Assistant · Always Active</div>
+    </div>
+    <button class="admin-btn" onclick="showAdmin()">⚙️ Admin</button>
+  </div>
+
+  <!-- TICKER -->
+  <div class="ticker-wrap">
+    <div class="ticker-track">
+      <span class="ticker-item">🔥 MONTH-END SPECIALS ON!</span>
+      <span class="ticker-item">🍗 Bulk Chicken 3kg — R89.99</span>
+      <span class="ticker-item">🥩 Beef Stewing Meat — SPECIAL</span>
+      <span class="ticker-item">💳 Swipe Thola Zonke for Savings</span>
+      <span class="ticker-item">📍 62 Heidelberg Road, Kliprivier</span>
+      <span class="ticker-item">☎️ 083 383 2964</span>
+      <span class="ticker-item">🔥 MONTH-END SPECIALS ON!</span>
+      <span class="ticker-item">🍗 Bulk Chicken 3kg — R89.99</span>
+      <span class="ticker-item">🥩 Beef Stewing Meat — SPECIAL</span>
+      <span class="ticker-item">💳 Swipe Thola Zonke for Savings</span>
+      <span class="ticker-item">📍 62 Heidelberg Road, Kliprivier</span>
+      <span class="ticker-item">☎️ 083 383 2964</span>
+    </div>
+  </div>
+
+  <!-- CHAT -->
+  <div class="chat" id="chat">
+    <div class="divlbl">Today · <span id="dl"></span></div>
+    <div class="msg bot">
+      <div class="bubble">
+        👋 <strong>Welcome to OBC Better Butchery!</strong><br><br>
+        I am your <span class="hl">Smart Customer Assistant</span>. Ask me anything about our store!<br><br>
+        How can I help you today?
+      </div>
+      <div class="meta" id="wt"></div>
+      <div class="qrs">
+        <button class="qr" onclick="sq('Store Hours')">🕒 Hours</button>
+        <button class="qr" onclick="sq('Current Specials')">🛒 Specials</button>
+        <button class="qr" onclick="sq('Jobs Available')">💼 Jobs</button>
+        <button class="qr" onclick="sq('Expired Product')">⚠️ Complaint</button>
+        <button class="qr" onclick="sq('Location Contact')">📍 Location</button>
+        <button class="qr" onclick="sq('Rewards Card')">💳 Rewards</button>
+        <button class="qr" onclick="sq('Product Availability')">📦 Stock</button>
+        <button class="qr" onclick="sq('Price Checker')">🧾 Prices</button>
+      </div>
+    </div>
+    <!-- Typing indicator — stays in DOM, never moved, just shown/hidden -->
+    <div class="typing-bubble" id="typingBubble">
+      <div class="typing"><span></span><span></span><span></span></div>
+    </div>
+    <div class="footer-txt">Powered by <span>Siya Tech Solutions</span></div>
+  </div>
+
+  <!-- INPUT BAR -->
+  <div class="input-bar">
+    <input class="mi" id="mi" type="text" placeholder="Ask me anything about OBC..." autocomplete="off"/>
+    <button class="sendbtn" onclick="send()">
+      <svg viewBox="0 0 24 24"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>
+    </button>
+  </div>
+</div>
+
+<!-- ADMIN -->
+<div class="admin" id="adm">
+  <div class="adh"><div class="adt">⚙️ Admin Dashboard</div><button class="xbtn" onclick="hideAdmin()">✕</button></div>
+  <div class="sgrid">
+    <div class="sc"><div class="sn" id="s1">0</div><div class="sl">Total Users</div></div>
+    <div class="sc"><div class="sn" id="s2">0</div><div class="sl">Complaints</div></div>
+    <div class="sc"><div class="sn" id="s3">0</div><div class="sl">Job Apps</div></div>
+    <div class="sc"><div class="sn" id="s4">0</div><div class="sl">Rewards Users</div></div>
+  </div>
+  <div class="chart"><div class="ct">📊 Most Asked</div><div id="tq"></div></div>
+  <div class="chart"><div class="ct">📈 Weekly Activity</div><div id="bc"></div></div>
+  <button class="acbtn" onclick="hideAdmin()">Close Dashboard</button>
+</div>
+
+<script>
+// ── STATE ──────────────────────────────────────────
+var state = JSON.parse(localStorage.getItem('obc') || '{}');
+state.users = (state.users || 0) + 1;
+state.complaints = state.complaints || 0;
+state.jobs = state.jobs || 0;
+state.rewards = state.rewards || 3;
+state.questions = state.questions || {};
+state.points = state.points || 650;
+save();
+
+function save() {
+  try { localStorage.setItem('obc', JSON.stringify(state)); } catch(e) {}
+}
+
+// ── ELEMENTS ───────────────────────────────────────
+var chat = document.getElementById('chat');
+var inp = document.getElementById('mi');
+var typingBubble = document.getElementById('typingBubble');
+var footer = chat.querySelector('.footer-txt');
+
+document.getElementById('wt').textContent = gt();
+document.getElementById('dl').textContent = new Date().toLocaleDateString('en-ZA', {weekday:'short',day:'numeric',month:'short'});
+
+function gt() {
+  return new Date().toLocaleTimeString('en-ZA', {hour:'2-digit', minute:'2-digit'});
+}
+
+function isOpen() {
+  var n = new Date(), d = n.getDay(), t = n.getHours() + n.getMinutes() / 60;
+  if (d >= 1 && d <= 5) return t >= 8 && t < 18;
+  if (d === 6) return t >= 8 && t < 17.5;
+  if (d === 0) return t >= 8 && t < 13;
+  return false;
+}
+
+// ── SIDEBAR ────────────────────────────────────────
+function oSB() {
+  document.getElementById('sb').classList.add('open');
+  document.getElementById('ov').classList.add('show');
+}
+function cSB() {
+  document.getElementById('sb').classList.remove('open');
+  document.getElementById('ov').classList.remove('show');
+}
+
+// ── SCROLL ─────────────────────────────────────────
+function scrollDown() {
+  requestAnimationFrame(function() {
+    chat.scrollTop = chat.scrollHeight;
+  });
+}
+
+// ── TYPING INDICATOR ───────────────────────────────
+// Never moved in DOM — just shown/hidden and repositioned via insertBefore footer
+function showTyping() {
+  chat.insertBefore(typingBubble, footer);
+  typingBubble.classList.add('show');
+  scrollDown();
+}
+
+function hideTyping() {
+  typingBubble.classList.remove('show');
+}
+
+// ── ADD MESSAGE ────────────────────────────────────
+function addMsg(html, type, qrs) {
+  qrs = qrs || [];
+
+  var wrap = document.createElement('div');
+  wrap.className = 'msg ' + type;
+
+  var bubble = document.createElement('div');
+  bubble.className = 'bubble';
+  bubble.innerHTML = html;
+  wrap.appendChild(bubble);
+
+  var meta = document.createElement('div');
+  meta.className = 'meta';
+  meta.textContent = gt() + (type === 'bot' ? ' · OBC Assistant' : '');
+  wrap.appendChild(meta);
+
+  if (qrs.length) {
+    var qrDiv = document.createElement('div');
+    qrDiv.className = 'qrs';
+    for (var i = 0; i < qrs.length; i++) {
+      (function(label) {
+        var btn = document.createElement('button');
+        btn.className = 'qr';
+        btn.textContent = label;
+        btn.onclick = function() { sq(label); };
+        qrDiv.appendChild(btn);
+      })(qrs[i]);
+    }
+    wrap.appendChild(qrDiv);
+  }
+
+  // Insert before typing bubble and footer
+  chat.insertBefore(wrap, typingBubble);
+  scrollDown();
+}
+
+// ── PROCESS ────────────────────────────────────────
+function sq(text) {
+  addMsg(text, 'user', []);
+  process(text);
+}
+
+function send() {
+  var t = inp.value.trim();
+  if (!t) return;
+  inp.value = '';
+  addMsg(t, 'user', []);
+  process(t);
+}
+
+function process(text) {
+  showTyping();
+  var delay = 800 + Math.floor(Math.random() * 600);
+  setTimeout(function() {
+    hideTyping();
+    var r = getResp(text);
+    addMsg(r.h, 'bot', r.q || []);
+  }, delay);
+}
+
+// ── DATA ───────────────────────────────────────────
+var inv = {
+  bread:  ['Sasko White Bread 700g','In Stock','R16.99'],
+  milk:   ['Full Cream Milk 2L','In Stock','R28.99'],
+  chicken:['Bulk Chicken 3kg','In Stock','R89.99'],
+  beef:   ['Beef Mince 500g','Limited Stock','R54.99'],
+  maize:  ['Maize Meal 5kg','In Stock','R42.99'],
+  oil:    ['Sunflower Oil 2L','In Stock','R54.99'],
+  eggs:   ['Eggs x12','Limited Stock','R34.99'],
+  rice:   ['White Rice 2kg','In Stock','R29.99'],
+  sugar:  ['White Sugar 2kg','In Stock','R36.99'],
+  juice:  ['Fruit Juice 2L','Out of Stock','N/A'],
+  butter: ['Butter 500g','In Stock','R49.99'],
+  cheese: ['Cheddar 400g','Limited Stock','R44.99']
+};
+
+var prs = {
+  bread:'R16.99', milk:'R28.99', chicken:'R89.99', beef:'R54.99',
+  maize:'R42.99', oil:'R54.99', eggs:'R34.99', rice:'R29.99',
+  sugar:'R36.99', butter:'R49.99', cheese:'R44.99'
+};
+
+// ── RESPONSE ENGINE ────────────────────────────────
+function getResp(msg) {
+  var m = msg.toLowerCase();
+  var open = isOpen();
+  var statusHtml = open
+    ? '<span class="hl">🟢 Currently OPEN</span>'
+    : '<span style="color:var(--red);font-weight:700">🔴 Currently CLOSED</span>';
+
+  var qk = 'Other';
+  if (m.indexOf('hour') >= 0 || m.indexOf('open') >= 0 || m.indexOf('time') >= 0) qk = 'Store Hours';
+  else if (m.indexOf('special') >= 0 || m.indexOf('deal') >= 0 || m.indexOf('sale') >= 0) qk = 'Specials';
+  else if (m.indexOf('job') >= 0 || m.indexOf('employ') >= 0 || m.indexOf('work') >= 0 || m.indexOf('cv') >= 0) qk = 'Jobs';
+  else if (m.indexOf('expired') >= 0 || m.indexOf('complaint') >= 0 || m.indexOf('bad') >= 0 || m.indexOf('refund') >= 0) qk = 'Complaints';
+  else if (m.indexOf('location') >= 0 || m.indexOf('address') >= 0 || m.indexOf('contact') >= 0 || m.indexOf('phone') >= 0) qk = 'Location';
+  else if (m.indexOf('reward') >= 0 || m.indexOf('thola') >= 0 || m.indexOf('card') >= 0 || m.indexOf('point') >= 0) qk = 'Rewards';
+  else if (m.indexOf('stock') >= 0 || m.indexOf('available') >= 0) qk = 'Stock';
+  else if (m.indexOf('price') >= 0 || m.indexOf('cost') >= 0 || m.indexOf('much') >= 0) qk = 'Prices';
+
+  state.questions[qk] = (state.questions[qk] || 0) + 1;
+  save();
+
+  // Store Hours
+  if (m.indexOf('hour') >= 0 || m.indexOf('time') >= 0 || m.indexOf('open') >= 0 || m.indexOf('close') >= 0 || m.indexOf('when') >= 0)
+    return {
+      h: 'Here are our trading hours:<div class="icard"><div class="icard-title">Store Hours — OBC New Sky</div>' +
+         '<div class="irow"><span class="ilbl">Mon – Fri</span><span class="ival">8:00 AM – 6:00 PM</span></div>' +
+         '<div class="irow"><span class="ilbl">Saturday</span><span class="ival">8:00 AM – 5:30 PM</span></div>' +
+         '<div class="irow"><span class="ilbl">Sunday</span><span class="ival">8:00 AM – 1:00 PM</span></div>' +
+         '<div class="irow"><span class="ilbl">Public Holidays</span><span class="ival">8:00 AM – 1:00 PM</span></div>' +
+         '<div class="irow"><span class="ilbl">Status Now</span><span>' + statusHtml + '</span></div></div>',
+      q: ['Current Specials', 'Location Contact']
+    };
+
+  // Specials
+  if (m.indexOf('special') >= 0 || m.indexOf('deal') >= 0 || m.indexOf('sale') >= 0 || m.indexOf('promo') >= 0)
+    return {
+      h: 'Current specials — in-store only:' +
+         '<div class="scard"><span class="sicon">🍗</span><div class="sinfo"><div class="sname">Bulk Chicken 3kg</div><div class="sprice">Was R109 · Until month-end</div></div><span class="sbadge">R89.99</span></div>' +
+         '<div class="scard"><span class="sicon">🥩</span><div class="sinfo"><div class="sname">Beef Stewing Meat 1kg</div><div class="sprice">Was R89 · Limited stock</div></div><span class="sbadge">R69.99</span></div>' +
+         '<div class="scard"><span class="sicon">🌽</span><div class="sinfo"><div class="sname">Maize Meal 10kg</div><div class="sprice">Was R89 · This week</div></div><span class="sbadge">R74.99</span></div>' +
+         '<div class="scard"><span class="sicon">🫙</span><div class="sinfo"><div class="sname">Sunflower Oil 5L</div><div class="sprice">Was R119 · Weekend deal</div></div><span class="sbadge">R99.99</span></div>' +
+         '<div class="scard"><span class="sicon">🥤</span><div class="sinfo"><div class="sname">Soft Drinks 2L x4</div><div class="sprice">Was R79 · Weekend only</div></div><span class="sbadge">R59.99</span></div>' +
+         '<br>Swipe your <span class="hl">Thola Zonke Card</span> for extra discounts!',
+      q: ['Rewards Card', 'Location Contact']
+    };
+
+  // Jobs
+  if (m.indexOf('job') >= 0 || m.indexOf('employ') >= 0 || m.indexOf('work') >= 0 || m.indexOf('vacancy') >= 0 || m.indexOf('cv') >= 0) {
+    state.jobs++; save();
+    return {
+      h: 'Interested in joining OBC? Fill in below:' +
+         '<div class="fcard"><div class="icard-title">Job Application</div>' +
+         '<div><label class="flbl">Full Name</label><input class="finp" id="jN" placeholder="Your full name"/></div>' +
+         '<div><label class="flbl">Phone Number</label><input class="finp" id="jP" placeholder="082 000 0000" type="tel"/></div>' +
+         '<div><label class="flbl">Position</label><input class="finp" id="jR" placeholder="e.g. Cashier, Butcher"/></div>' +
+         '<button class="fbtn" onclick="submitJob()">Submit Application</button></div>',
+      q: []
+    };
+  }
+
+  // Complaint
+  if (m.indexOf('expired') >= 0 || m.indexOf('bad') >= 0 || m.indexOf('complaint') >= 0 || m.indexOf('report') >= 0 || m.indexOf('refund') >= 0) {
+    state.complaints++; save();
+    return {
+      h: 'We sincerely apologize! Complete this report:' +
+         '<div class="fcard"><div class="icard-title">Expired Product Report</div>' +
+         '<div><label class="flbl">Product Name</label><input class="finp" id="cP" placeholder="e.g. Chicken Thighs 1kg"/></div>' +
+         '<div><label class="flbl">Where in Store?</label><input class="finp" id="cA" placeholder="e.g. Butchery section"/></div>' +
+         '<div><label class="flbl">Contact Number</label><input class="finp" id="cN" placeholder="For follow-up" type="tel"/></div>' +
+         '<button class="fbtn" onclick="submitComplaint()">Submit Report</button></div>',
+      q: []
+    };
+  }
+
+  // Location
+  if (m.indexOf('location') >= 0 || m.indexOf('address') >= 0 || m.indexOf('where') >= 0 || m.indexOf('contact') >= 0 || m.indexOf('phone') >= 0 || m.indexOf('find') >= 0)
+    return {
+      h: '<div class="icard"><div class="icard-title">Location and Contact</div>' +
+         '<div class="irow"><span class="ilbl">Address</span><span class="ival">62 Heidelberg Rd, Kliprivier, 1949</span></div>' +
+         '<div class="irow"><span class="ilbl">Phone</span><span class="ival">083 383 2964</span></div>' +
+         '<div class="irow"><span class="ilbl">Store</span><span class="ival">OBC New Sky</span></div>' +
+         '<div class="irow"><span class="ilbl">Area</span><span class="ival">Palm Ridge and Sky City</span></div></div>' +
+         'On the R550 highway — look for the big orange OBC sign!',
+      q: ['Store Hours', 'Current Specials']
+    };
+
+  // Rewards
+  if (m.indexOf('reward') >= 0 || m.indexOf('thola') >= 0 || m.indexOf('zonke') >= 0 || m.indexOf('point') >= 0 || m.indexOf('card') >= 0) {
+    state.rewards++; save();
+    var code = 'THOLA-ZONKE-' + Math.random().toString(36).slice(2, 10).toUpperCase();
+    return {
+      h: 'Your <span class="hl">Thola Zonke Rewards Card</span>:' +
+         '<div class="rcard"><div class="rlbl">Thola Zonke Loyalty Programme</div>' +
+         '<div class="rtitle">OBC Better Butchery</div>' +
+         '<div class="rpts"><span class="rnum">' + state.points + '</span><span class="runit"> points</span></div>' +
+         '<div class="rbar-wrap"><div class="rbar"></div></div>' +
+         '<div class="rsub">' + state.points + '/1000 pts — <span class="hl">65% to next reward!</span></div>' +
+         '<div class="bcode">||| || ||| | || ||| || | ||| || |<br>' + code + '</div></div>' +
+         'Swipe at till to earn points · Pensioners get 5% extra off on SASSA days · Get your card FREE in-store!',
+      q: ['Current Specials', 'Location Contact']
+    };
+  }
+
+  // Stock
+  if (m.indexOf('stock') >= 0 || m.indexOf('available') >= 0 || m.indexOf('have') >= 0) {
+    var found = null;
+    var keys = Object.keys(inv);
+    for (var ki = 0; ki < keys.length; ki++) {
+      if (m.indexOf(keys[ki]) >= 0) { found = keys[ki]; break; }
+    }
+    if (found) {
+      var it = inv[found];
+      var sc = it[1] === 'In Stock' ? 'in' : it[1] === 'Limited Stock' ? 'low' : 'out';
+      return {
+        h: '<div class="icard"><div class="icard-title">Product Check</div>' +
+           '<div class="si"><span>' + it[0] + '</span><span class="stk ' + sc + '">' + it[1] + '</span></div>' +
+           '<div class="irow"><span class="ilbl">Price</span><span class="ival">' + it[2] + '</span></div></div>',
+        q: ['Current Specials', 'Price Checker']
+      };
+    }
+    var sh = '<div class="icard"><div class="icard-title">Stock Overview</div>';
+    var ents = Object.entries(inv).slice(0, 8);
+    for (var ei = 0; ei < ents.length; ei++) {
+      var sc2 = ents[ei][1][1] === 'In Stock' ? 'in' : ents[ei][1][1] === 'Limited Stock' ? 'low' : 'out';
+      sh += '<div class="si"><span>' + ents[ei][1][0] + '</span><span class="stk ' + sc2 + '">' + ents[ei][1][1] + '</span></div>';
+    }
+    return { h: sh + '</div>Type a product name for a specific check!', q: ['Price Checker'] };
+  }
+
+  // Price
+  if (m.indexOf('price') >= 0 || m.indexOf('cost') >= 0 || m.indexOf('much') >= 0 || m.indexOf('checker') >= 0) {
+    var fp = null;
+    var pk = Object.keys(prs);
+    for (var pki = 0; pki < pk.length; pki++) {
+      if (m.indexOf(pk[pki]) >= 0) { fp = pk[pki]; break; }
+    }
+    if (fp) return {
+      h: 'Price for <strong>' + fp.charAt(0).toUpperCase() + fp.slice(1) + '</strong> is <span class="hl">' + prs[fp] + '</span><br><br>Swipe your <span class="hl">Thola Zonke Card</span> for discounts!',
+      q: ['Current Specials']
+    };
+    var ph = '<div class="icard"><div class="icard-title">Price Guide</div>';
+    var pes = Object.entries(prs);
+    for (var pei = 0; pei < pes.length; pei++) {
+      ph += '<div class="irow"><span class="ilbl">' + pes[pei][0].charAt(0).toUpperCase() + pes[pei][0].slice(1) + '</span><span class="ival">' + pes[pei][1] + '</span></div>';
+    }
+    return { h: ph + '</div>Type a product name for a specific price!', q: ['Current Specials'] };
+  }
+
+  // FAQ
+  if (m.indexOf('faq') >= 0 || m.indexOf('return') >= 0 || m.indexOf('deliver') >= 0 || m.indexOf('parking') >= 0)
+    return {
+      h: '<div class="icard"><div class="icard-title">FAQ</div>' +
+         '<div class="irow"><span class="ilbl">Accept cards?</span><span class="ival" style="color:var(--g1)">Yes ✅</span></div>' +
+         '<div class="irow"><span class="ilbl">Delivery?</span><span class="ival" style="color:var(--red)">No — in-store only</span></div>' +
+         '<div class="irow"><span class="ilbl">Returns?</span><span class="ival">Yes, with receipt</span></div>' +
+         '<div class="irow"><span class="ilbl">Loyalty card?</span><span class="ival" style="color:var(--g1)">Free in-store</span></div>' +
+         '<div class="irow"><span class="ilbl">Parking?</span><span class="ival" style="color:var(--g1)">Yes ✅</span></div>' +
+         '<div class="irow"><span class="ilbl">Bulk orders?</span><span class="ival">Call 083 383 2964</span></div></div>',
+      q: ['Location Contact', 'Current Specials']
+    };
+
+  // Staff
+  if (m.indexOf('staff') >= 0 || m.indexOf('manager') >= 0 || m.indexOf('speak') >= 0 || m.indexOf('talk') >= 0)
+    return {
+      h: 'Connecting you to our team...<br><br>📞 Call us: <span class="hl">083 383 2964</span><br>📍 Visit: 62 Heidelberg Road, Kliprivier<br><br>' +
+         '<div class="icard"><div class="icard-title">Best Times to Call</div>' +
+         '<div class="irow"><span class="ilbl">Weekdays</span><span class="ival">8AM – 5PM</span></div>' +
+         '<div class="irow"><span class="ilbl">Saturday</span><span class="ival">8AM – 4PM</span></div></div>',
+      q: ['Location Contact', 'FAQ']
+    };
+
+  // Hello
+  if (m.indexOf('hello') >= 0 || m.indexOf('hi') >= 0 || m.indexOf('hey') >= 0 || m.indexOf('sawubona') >= 0)
+    return {
+      h: 'Hello! 👋 Welcome to <strong>OBC Better Butchery!</strong><br><br>How can I help you today?',
+      q: ['Store Hours', 'Current Specials', 'Location Contact']
+    };
+
+  // Thanks
+  if (m.indexOf('thank') >= 0 || m.indexOf('dankie') >= 0)
+    return {
+      h: 'You are welcome! 😊 <span class="hlo">Expect More Quality · Expect More Service · Expect More Value!</span>',
+      q: ['Current Specials', 'Location Contact']
+    };
+
+  // Default
+  return {
+    h: 'Thank you for your message! 🙏<br><br>📞 Call us: <span class="hl">083 383 2964</span><br>📍 Visit: 62 Heidelberg Road, Kliprivier',
+    q: ['Store Hours', 'Current Specials', 'Location Contact', 'FAQ']
+  };
+}
+
+// ── FORM SUBMISSIONS ───────────────────────────────
+function submitJob() {
+  var n = document.getElementById('jN') ? document.getElementById('jN').value.trim() : '';
+  var p = document.getElementById('jP') ? document.getElementById('jP').value.trim() : '';
+  var r = document.getElementById('jR') ? document.getElementById('jR').value.trim() : '';
+  if (!n || !p) { addMsg('Please fill in your name and phone number! 😊', 'bot', []); return; }
+  state.jobs++; save();
+  addMsg(
+    'Application Submitted! ✅<br><br>Thank you <span class="hl">' + n + '</span>! We received your application for <strong>' + (r || 'a position') + '</strong>.<br><br>' +
+    'We will contact you on <span class="hl">' + p + '</span> if shortlisted.<br>Also bring your CV and ID in-store. Good luck! 🙏',
+    'bot', ['Location Contact']
+  );
+}
+
+function submitComplaint() {
+  var p = document.getElementById('cP') ? document.getElementById('cP').value.trim() : '';
+  if (!p) { addMsg('Please enter the product name! 😊', 'bot', []); return; }
+  state.complaints++; save();
+  var ticket = 'OBC-' + Date.now().toString(36).toUpperCase().slice(-6);
+  addMsg(
+    'Report Submitted! ⚠️ Management has been notified.<br><br>' +
+    '<div class="ticket"><div class="tsub">Your Reference Number</div><div class="tnum">' + ticket + '</div><div class="tsub">Save this for your records</div></div><br>' +
+    'Visit us with the product and receipt for a full refund or replacement.',
+    'bot', ['Location Contact']
+  );
+}
+
+// ── ADMIN ──────────────────────────────────────────
+function showAdmin() {
+  document.getElementById('s1').textContent = state.users || 1;
+  document.getElementById('s2').textContent = state.complaints || 0;
+  document.getElementById('s3').textContent = state.jobs || 0;
+  document.getElementById('s4').textContent = state.rewards || 0;
+  var qs = state.questions || {};
+  var sorted = Object.entries(qs).sort(function(a, b) { return b[1] - a[1]; });
+  var tqEl = document.getElementById('tq');
+  if (sorted.length) {
+    var html = '';
+    for (var i = 0; i < sorted.length; i++) {
+      html += '<div class="tqi"><span>' + sorted[i][0] + '</span><span class="tqc">' + sorted[i][1] + ' asks</span></div>';
+    }
+    tqEl.innerHTML = html;
+  } else {
+    tqEl.innerHTML = '<div style="color:var(--muted);font-size:.8rem;padding:8px">No data yet — start chatting!</div>';
+  }
+  var days = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+  var vals = [23, 45, 67, 34, 89, 112, 78];
+  var max = Math.max.apply(null, vals);
+  var bh = '';
+  for (var j = 0; j < days.length; j++) {
+    bh += '<div class="br"><span class="bl">' + days[j] + '</span><div class="bt"><div class="bf" style="width:' + (vals[j] / max * 100) + '%">' + vals[j] + '</div></div></div>';
+  }
+  document.getElementById('bc').innerHTML = bh;
+  document.getElementById('adm').classList.add('show');
+}
+
+function hideAdmin() {
+  document.getElementById('adm').classList.remove('show');
+}
+
+// ── INPUT: keydown instead of deprecated keypress ──
+inp.addEventListener('keydown', function(e) {
+  if (e.key === 'Enter') { e.preventDefault(); send(); }
+});
+
+// ── Initial scroll ─────────────────────────────────
+scrollDown();
+</script>
+</body>
+</html>
